@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 ExecuTorch Hailo contributors
+# SPDX-License-Identifier: MIT
+
+name: Source checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - name: Check code and notices
+        run: |
+          uvx ruff==0.17.8 check --no-cache src tests examples tools compilers/dfc
+          uvx ruff==0.17.8 format --no-cache --check src tests examples tools compilers/dfc
+          uvx reuse==6.3.0 lint
+          bash -n tools/bootstrap.sh
+          bash -n compilers/dfc/bootstrap.sh
+          bash -n tools/update_locks.sh
+          python3 tools/check_dependencies.py
+          bash tools/update_locks.sh --check
+      - name: Test adapter without DFC or a GPU
+        run: |
+          PYTHONPATH=compilers/dfc/src uv run --isolated --no-project --python 3.12 \
+            --with numpy==1.26.4 --with onnx==1.16.0 \
+            python -m unittest discover -s compilers/dfc/tests
+      - name: Check core and example tests without SDKs
+        run: |
+          cmake -S . -B build -DBUILD_DELEGATE=OFF -DBUILD_TESTING=ON -DTEST_METADATA=ON
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+          cd examples/whisper
+          c++ -O2 -std=c++17 -Ikernels tests/whisper_decoder.cpp kernels/whisper_decoder.cpp -o "$RUNNER_TEMP/decoder"
+          c++ -O2 -std=c++17 -Icpp -Ithird_party tests/whisper_mel.cpp cpp/whisper_mel.cpp -o "$RUNNER_TEMP/mel"
+          c++ -O2 -std=c++17 -Icpp tests/whisper_io.cpp cpp/whisper_io.cpp -o "$RUNNER_TEMP/io"
+          "$RUNNER_TEMP/decoder"
+          "$RUNNER_TEMP/mel"
+          "$RUNNER_TEMP/io"
+      - name: Build and inspect the source ZIP and both Python packages
+        run: |
+          python3 -m unittest discover -s tools
+          python3 tools/package_release.py "$RUNNER_TEMP/candidate"
+          cd "$RUNNER_TEMP/candidate"
+          sha256sum -c SHA256SUMS
+
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.14.0"
+          enable-cache: false
+      - name: Test synthetic graphs on CPU
+        env:
+          OMP_NUM_THREADS: "2"
+        run: |
+          bash tools/bootstrap.sh aot "$RUNNER_TEMP/work"
+          source "$RUNNER_TEMP/work/aot/bin/activate"
+          uv build --wheel --out-dir "$RUNNER_TEMP/wheels"
+          uv pip install --no-index --no-deps --reinstall "$RUNNER_TEMP"/wheels/executorch_hailo-*.whl
+          python -I -c "import sys, executorch_hailo as h; assert h.__file__.startswith(sys.prefix) and 'hailo_platform' not in sys.modules"
+          uv pip install -r examples/whisper/requirements.txt
+          uv pip check
+          python -c "import torchvision; from executorch.backends.xnnpack import XnnpackPartitioner"
+          python -m pytest tests examples -m 'not hardware and not native' -q -rs

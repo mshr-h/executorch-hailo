@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 ExecuTorch Hailo contributors
+# SPDX-License-Identifier: MIT
+
+numpy==2.5.5
+pytest==9.2.0

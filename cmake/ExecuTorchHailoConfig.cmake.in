@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 ExecuTorch Hailo contributors
+# SPDX-License-Identifier: MIT
+
+@PACKAGE_INIT@
+
+# Resolve paths before dependency discovery, which can change PACKAGE_PREFIX_DIR.
+set_and_check(_eth_library "@PACKAGE_CMAKE_INSTALL_LIBDIR@/libexecutorch_hailo.so")
+set_and_check(_eth_include "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@")
+include(CMakeFindDependencyMacro)
+if(NOT TARGET executorch::runtime)
+  find_dependency(executorch @executorch_VERSION@ EXACT CONFIG)
+endif()
+if(TARGET executorch::runtime)
+  get_target_property(_eth_kind executorch::runtime TYPE)
+endif()
+if(NOT _eth_kind STREQUAL "SHARED_LIBRARY" OR
+   NOT EXECUTORCH_BUILD_VERSION STREQUAL "@EXECUTORCH_BUILD_VERSION@")
+  set(ExecuTorchHailo_FOUND FALSE)
+  set(ExecuTorchHailo_NOT_FOUND_MESSAGE "A shared ExecuTorch @EXECUTORCH_BUILD_VERSION@ runtime is required")
+  return()
+endif()
+unset(_eth_kind)
+if(NOT TARGET ExecuTorchHailo::delegate)
+  include("${CMAKE_CURRENT_LIST_DIR}/ExecuTorchHailoSDK.cmake")
+  _executorch_hailo_import_sdk()
+  add_library(ExecuTorchHailo::delegate SHARED IMPORTED)
+  set_target_properties(ExecuTorchHailo::delegate PROPERTIES
+    IMPORTED_LOCATION "${_eth_library}"
+    IMPORTED_SONAME "libexecutorch_hailo.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${_eth_include}"
+    INTERFACE_LINK_LIBRARIES "ExecuTorchHailo::runtime")
+endif()
+unset(_eth_library)
+unset(_eth_include)
+check_required_components(ExecuTorchHailo)

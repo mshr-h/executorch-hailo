@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 ExecuTorch Hailo contributors
+# SPDX-License-Identifier: MIT
+
+-r common.in
+cmake==3.31.10

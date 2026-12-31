@@ -1,0 +1,13 @@
+/* SPDX-FileCopyrightText: 2026 ExecuTorch Hailo contributors
+ * SPDX-License-Identifier: MIT */
+{
+  global:
+    et_hailo_register;
+    et_hailo_abi_version;
+    et_hailo_version;
+    et_hailo_sdk_version;
+    et_hailo_hailort_version;
+    et_hailo_profile_begin;
+    et_hailo_profile_end;
+  local: *;
+};

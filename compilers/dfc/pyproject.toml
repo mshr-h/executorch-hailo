@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 ExecuTorch Hailo contributors
+# SPDX-License-Identifier: MIT
+
+[build-system]
+requires = ["uv_build==0.14.0"]
+build-backend = "uv_build"
+
+[project]
+name = "executorch-hailo-dfc"
+version = "0.1.0"
+description = "Independent Hailo-8L compiler adapter for the ExecuTorch Hailo ONNX protocol"
+requires-python = ">=3.12,<3.13"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+# The vendor SDK is supplied locally to bootstrap.sh and checked at runtime.
+dependencies = [
+  "numpy==1.26.4",
+  "tensorflow[and-cuda]==2.18.0",
+]
+
+[project.scripts]
+executorch-hailo-dfc = "executorch_hailo_dfc.launcher:main"
+
+[tool.uv.build-backend]
+source-include = ["bootstrap.sh", "requirements.lock", "tests/smoke.py", "tests/test_dfc.py"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "C4", "SIM", "PLW1510"]

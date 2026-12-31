@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 ExecuTorch Hailo contributors
+# SPDX-License-Identifier: MIT
+
+[build-system]
+requires = ["uv_build==0.14.0"]
+build-backend = "uv_build"
+
+[project]
+name = "executorch-hailo"
+version = "0.1.0"
+description = "Independent ExecuTorch delegate for Hailo-8L"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY.md"]
+readme = "docs/package.md"
+dependencies = [
+    "executorch==1.7.0+cpu",
+    "torch==2.16.0+cpu",
+    "torchao==0.18.0+cpu",
+    "numpy>=2",
+]
+
+[project.optional-dependencies]
+runtime = ["executorch-hailo-runtime==0.1.0"]
+aot = ["onnx==1.24.0", "onnxruntime==1.32.0", "onnxscript==0.7.2"]
+test = ["pytest>=8"]
+
+[dependency-groups]
+vision = ["torchvision==0.29.2+cpu"]
+
+# Keep the CPU builds separate from the public index for other packages.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+executorch = { index = "pytorch-cpu" }
+torch = { index = "pytorch-cpu" }
+torchao = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[project.scripts]
+executorch-hailo = "executorch_hailo.__main__:main"
+
+[tool.uv.build-backend]
+source-include = [
+    ".clang-format",
+    "CMakeLists.txt",
+    "LICENSES/MIT.txt",
+    "SECURITY.md",
+    "docs/backend.md",
+    "include/**/*.h",
+    "native/**/*.cpp",
+    "native/**/*.h",
+    "native/exports.map",
+    "cmake/*.cmake.in",
+    "cmake/*.cmake",
+    "tests/**/*.cpp",
+    "tests/**/*.py",
+    "tools/bootstrap.sh",
+    "tools/pi.lock",
+    "tools/aot.lock",
+]
+
+[tool.pytest.ini_options]
+markers = ["hardware: requires a Hailo device and a local model", "native: requires local native libraries or binaries, no Hailo device"]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "C4", "SIM", "PLW1510"]
