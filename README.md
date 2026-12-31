@@ -5,6 +5,10 @@ SPDX-License-Identifier: MIT
 
 # ExecuTorch delegate for Hailo-8L
 
+[![CI](https://img.shields.io/github/actions/workflow/status/mshr-h/executorch-hailo/checks.yml?branch=main&event=push&label=CI)](https://github.com/mshr-h/executorch-hailo/actions/workflows/checks.yml)
+[![Release](https://img.shields.io/github/v/release/mshr-h/executorch-hailo?label=Release)](https://github.com/mshr-h/executorch-hailo/releases/latest)
+[![License](https://img.shields.io/github/license/mshr-h/executorch-hailo?label=License&color=blue)](LICENSE)
+
 Run a Hailo executable (HEF) inside an ExecuTorch program (PTE) on a Raspberry Pi 5.
 The PTE contains the network. Copy it to a target with the matching native runtime
 and run it offline from Python or C++. The C++ client runs without Python.
